@@ -6,13 +6,16 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "0.2.0"
+    CURRENT_PROJECT_VERSION: "2"
 targets:
   S32:
     type: application
     platform: iOS
-    sources: [S32]
+    sources: [S32, Shared]
+    dependencies:
+      - target: S32Widget
+        embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.s32assistant.app
@@ -25,5 +28,23 @@ targets:
         CFBundleDevelopmentRegion: pt-BR
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        NSMicrophoneUsageDescription: "O S32 usa o microfone só quando você pede (botão ou Botão de Ação), por 10 segundos, com aviso na tela."
+        NSMicrophoneUsageDescription: "O S32 usa o microfone só quando você pede (botão ou Botão de Ação), com aviso visível na tela e na tela bloqueada."
+        NSSupportsLiveActivities: true
+        UIBackgroundModes: [audio]
         NSSpeechRecognitionUsageDescription: "O S32 transcreve sua fala no próprio iPhone, sem enviar o áudio para a internet."
+  S32Widget:
+    type: app-extension
+    platform: iOS
+    sources: [S32Widget, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.s32assistant.app.widget
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+    info:
+      path: S32Widget/Info.plist
+      properties:
+        CFBundleDisplayName: S32 Aviso
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension

@@ -10,8 +10,11 @@ struct ContentView: View {
                     if voice.isRecording {
                         HStack {
                             Image(systemName: "mic.fill")
-                            Text("GRAVANDO — \(voice.secondsLeft) s")
+                            Text("GRAVANDO — ")
                                 .font(.headline)
+                            if let inicio = voice.startedAt {
+                                Text(inicio, style: .timer).font(.headline.monospacedDigit())
+                            }
                         }
                         .frame(maxWidth: .infinity)
                         .padding()
@@ -21,15 +24,17 @@ struct ContentView: View {
                     }
 
                     Button {
-                        voice.start(origem: "botão na tela")
+                        Task { await voice.alternar(origem: "botão na tela", liveActivity: true) }
                     } label: {
-                        Label("Ouvir 10 segundos", systemImage: "mic.circle.fill")
+                        Label(voice.isRecording ? "Parar e transcrever" : "Gravar",
+                              systemImage: voice.isRecording ? "stop.circle.fill" : "mic.circle.fill")
                             .font(.title2.bold())
                             .frame(maxWidth: .infinity)
                             .padding()
                     }
                     .buttonStyle(.borderedProminent)
-                    .disabled(voice.isBusy)
+                    .tint(voice.isRecording ? .red : .blue)
+                    .disabled(voice.isBusy && !voice.isRecording)
 
                     Text(voice.status)
 
