@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: macos-26
@@ -54,3 +57,15 @@ jobs:
           name: S32-ipa
           path: out/S32.ipa
           retention-days: 14
+
+      # Link público e fixo para baixar o app no Windows (sem login):
+      # https://github.com/DouglasJunioSilva/S32-assistant/releases/download/teste-latest/S32.ipa
+      - name: Publicar .ipa no release "teste-latest"
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view teste-latest >/dev/null 2>&1 || \
+            gh release create teste-latest --prerelease --title "S32 - versão de teste" \
+              --notes "Arquivo S32.ipa sem assinatura. Instale com o Sideloadly." --target "$GITHUB_SHA"
+          gh release upload teste-latest out/S32.ipa --clobber
