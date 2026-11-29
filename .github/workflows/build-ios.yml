@@ -1,0 +1,71 @@
+name: Build iOS (.ipa sem assinatura)
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versões
+        run: |
+          sw_vers
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i ios || true
+
+      - name: Instalar XcodeGen
+        run: brew install xcodegen
+
+      - name: Gerar projeto Xcode
+        run: xcodegen generate
+
+      - name: Compilar (sem assinatura)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project S32.xcodeproj \
+            -scheme S32 \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Empacotar .ipa
+        run: |
+          APP=build/Build/Products/Release-iphoneos/S32.app
+          test -d "$APP"
+          mkdir -p out/Payload
+          cp -R "$APP" out/Payload/
+          cd out && zip -qry S32.ipa Payload
+          ls -lh S32.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: S32-ipa
+          path: out/S32.ipa
+          retention-days: 14
+
+      # Link público e fixo para baixar o app no Windows (sem login):
+      # https://github.com/DouglasJunioSilva/S32-assistant/releases/download/teste-latest/S32.ipa
+      - name: Publicar .ipa no release "teste-latest"
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view teste-latest >/dev/null 2>&1 || \
+            gh release create teste-latest --prerelease --title "S32 - versão de teste" \
+              --notes "Arquivo S32.ipa sem assinatura. Instale com o Sideloadly." --target "$GITHUB_SHA"
+          gh release upload teste-latest out/S32.ipa --clobber

@@ -1,0 +1,6 @@
+*.xcodeproj/
+build/
+out/
+.DS_Store
+S32/Info.plist
+S32Widget/Info.plist
